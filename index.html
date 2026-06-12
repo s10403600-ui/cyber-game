@@ -1114,6 +1114,44 @@ restartBtn.addEventListener("click", () => { gameOverlay.classList.remove("show"
 renderMetaMenu();
 initBgParticles();
 ctx.fillStyle = "#050611"; ctx.fillRect(0,0,900,850);
+
+
+
+
+
+
+
+
+// 新增手機觸控支援
+window.addEventListener('touchstart', (e) => {
+    // 取得手指第一個觸碰點的 X 座標
+    mouseX = e.touches[0].clientX;
+});
+
+window.addEventListener('touchmove', (e) => {
+    // 阻止滑動手機網頁時的預設滾動行為（防止畫面上下亂晃）
+    e.preventDefault();
+    // 讓戰機跟隨手指的 X 座標移動
+    mouseX = e.touches[0].clientX;
+}, { passive: false });
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 </script>
 </body>
 </html>
