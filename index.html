@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <title>賽博天災：天賦極限覺醒與平穩能流版</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, shrink-to-fit=no">
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
         body { 
             background: #060713; 
             font-family: 'Segoe UI', -apple-system, Roboto, sans-serif; 
@@ -15,7 +16,9 @@
             min-height: 100vh; 
             color: #ffffff; 
             overflow: hidden; 
-            padding: 20px;
+            padding: 10px;
+            /* 避免手機上瀏覽器橡皮筋回彈與捲動 */
+            touch-action: none;
         }
         
         /* 賽博朋克外框 */
@@ -26,9 +29,11 @@
             overflow: hidden; 
             border: 2px solid rgba(0, 242, 254, 0.8); 
             background: #020208;
+            max-width: 100%;
+            max-height: 100%;
         }
         
-        canvas { display: block; cursor: crosshair; }
+        canvas { display: block; cursor: crosshair; max-width: 100%; height: auto; }
         
         /* 毛玻璃擬態 UI 覆蓋層 */
         .overlay { 
@@ -49,34 +54,36 @@
             transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); 
             z-index: 10; 
             padding: 20px;
+            overflow-y: auto;
         }
         .overlay.show { opacity: 1; pointer-events: auto; }
         
         h1 { 
-            font-size: 3.8rem; 
+            font-size: 2.8rem; 
             margin-bottom: 20px; 
             background: linear-gradient(45deg, #ff0055, #ffea00, #00f2fe); 
             -webkit-background-clip: text; 
             -webkit-text-fill-color: transparent; 
             text-shadow: 0 0 30px rgba(255, 0, 85, 0.5); 
-            letter-spacing: 6px; 
+            letter-spacing: 4px; 
             text-align: center;
             font-weight: 900;
         }
         h2 { 
-            font-size: 2.6rem; 
+            font-size: 2rem; 
             margin-bottom: 25px; 
             color: #ffea00; 
             text-shadow: 0 0 20px rgba(255, 234, 0, 0.4); 
             font-weight: 800;
             letter-spacing: 2px;
+            text-align: center;
         }
         .info-text { 
             color: #7ce3ff; 
             margin-bottom: 30px; 
-            font-size: 1.05rem; 
+            font-size: 0.95rem; 
             text-align: center; 
-            line-height: 1.8;
+            line-height: 1.6;
             max-width: 600px;
             background: rgba(255, 255, 255, 0.03);
             padding: 15px 25px;
@@ -85,8 +92,8 @@
         }
         
         .btn { 
-            padding: 14px 55px; 
-            font-size: 1.25rem; 
+            padding: 14px 45px; 
+            font-size: 1.15rem; 
             font-weight: bold; 
             background: linear-gradient(135deg, rgba(0, 242, 254, 0.1), rgba(0, 242, 254, 0.2)); 
             color: #00f2fe; 
@@ -99,60 +106,60 @@
             margin-top: 10px;
             text-transform: uppercase;
         }
-        .btn:hover { 
+        .btn:hover, .btn:active { 
             background: #00f2fe; 
             color: #020208; 
             box-shadow: 0 0 40px rgba(0, 242, 254, 0.7), 0 0 10px #00f2fe; 
             transform: scale(1.03) translateY(-1px);
         }
         
-        .meta-container { display: flex; gap: 20px; width: 100%; max-width: 720px; margin-bottom: 30px; justify-content: center; flex-wrap:wrap; }
+        .meta-container { display: flex; gap: 15px; width: 100%; max-width: 720px; margin-bottom: 20px; justify-content: center; flex-wrap:wrap; }
         
         .meta-card { 
             background: linear-gradient(180deg, rgba(20, 20, 55, 0.7) 0%, rgba(10, 10, 32, 0.9) 100%); 
             border: 1px solid rgba(63, 55, 201, 0.6); 
             border-radius: 14px; 
-            padding: 18px; 
-            width: 210px; 
+            padding: 12px; 
+            width: 180px; 
             text-align: center; 
             cursor: pointer; 
             transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
         }
-        .meta-card:hover { 
+        .meta-card:hover, .meta-card:active { 
             border-color: #00f2fe; 
             box-shadow: 0 0 25px rgba(0, 242, 254, 0.4); 
             transform: translateY(-4px);
             background: rgba(20, 20, 65, 0.9);
         }
-        .meta-title { font-size: 0.95rem; font-weight: bold; color: #a5a5cc; letter-spacing: 1px; }
-        .meta-val { font-size: 1.4rem; color: #00ff88; margin: 8px 0; font-weight: 800; text-shadow: 0 0 10px rgba(0,255,136,0.3); }
-        .meta-cost { font-size: 0.9rem; color: #ff0055; font-weight: bold; }
+        .meta-title { font-size: 0.85rem; font-weight: bold; color: #a5a5cc; letter-spacing: 1px; }
+        .meta-val { font-size: 1.2rem; color: #00ff88; margin: 6px 0; font-weight: 800; text-shadow: 0 0 10px rgba(0,255,136,0.3); }
+        .meta-cost { font-size: 0.8rem; color: #ff0055; font-weight: bold; }
         
-        .choice-container { display: flex; flex-direction: column; gap: 16px; margin-top: 15px; width: 95%; max-width: 580px; }
+        .choice-container { display: flex; flex-direction: column; gap: 14px; margin-top: 15px; width: 95%; max-width: 580px; }
         .choice-card { 
             background: rgba(13, 13, 43, 0.75); 
             border: 1px solid rgba(63, 55, 201, 0.5); 
             border-radius: 16px; 
-            padding: 18px; 
+            padding: 14px; 
             text-align: left; 
             cursor: pointer; 
             transition: all 0.25s ease; 
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
         }
-        .choice-card:hover { 
+        .choice-card:hover, .choice-card:active { 
             transform: scale(1.025) translateY(-2px); 
             box-shadow: 0 0 30px rgba(0, 242, 254, 0.35); 
             background: rgba(24, 24, 73, 0.9);
         }
-        .choice-title { font-size: 1.35rem; font-weight: bold; margin-bottom: 6px; letter-spacing: 1px; }
-        .choice-desc { font-size: 0.95rem; color: #b0b0d0; line-height: 1.5; }
-        .choice-level { display: inline-block; margin-top: 10px; padding: 3px 10px; background: rgba(32, 32, 80, 0.6); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; font-size: 0.8rem; color: #00ff88; font-weight: bold; }
+        .choice-title { font-size: 1.15rem; font-weight: bold; margin-bottom: 4px; letter-spacing: 1px; }
+        .choice-desc { font-size: 0.85rem; color: #b0b0d0; line-height: 1.4; }
+        .choice-level { display: inline-block; margin-top: 8px; padding: 2px 8px; background: rgba(32, 32, 80, 0.6); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; font-size: 0.75rem; color: #00ff88; font-weight: bold; }
         
-        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; max-width: 480px; margin-bottom: 30px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255,255,255,0.06); padding: 22px; border-radius: 16px; font-size: 1.05rem; }
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; max-width: 480px; margin-bottom: 25px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255,255,255,0.06); padding: 18px; border-radius: 16px; font-size: 0.95rem; }
         .stats-item { text-align: left; color: #a5a5cc; border-bottom: 1px solid rgba(255,255,255,0.03); padding-bottom: 6px; }
         .stats-val { color: #ffffff; font-weight: bold; float: right; color: #00f2fe; text-shadow: 0 0 10px rgba(0,242,254,0.2); }
         
-        .hint { margin-top: 18px; font-size: 0.95rem; color: #00f2fe; opacity: 0.8; text-align: center; letter-spacing: 1.5px; animation: pulseText 2s infinite; font-weight: 500; }
+        .hint { margin-top: 12px; font-size: 0.85rem; color: #00f2fe; opacity: 0.8; text-align: center; letter-spacing: 1px; animation: pulseText 2s infinite; font-weight: 500; padding: 0 10px; }
         @keyframes pulseText { 0%, 100% { opacity: 0.5; transform: scale(1); } 50% { opacity: 1; color: #ff0055; transform: scale(1.01); } }
     </style>
 </head>
@@ -160,29 +167,26 @@
 <div id="gameContainer">
     <canvas id="gameCanvas" width="900" height="850"></canvas>
     
-    <!-- 局外整備主選單 -->
     <div id="startOverlay" class="overlay show">
         <h1>CYBER OVERDRIVE</h1>
         <p class="info-text">【賽博天災：極限進化與視覺平穩優化版】<br>✨ **防眩目重製**：導入流光網格與晶瑩粒子反饋，極致絲滑，割草不傷眼！<br>🔱 **極限超覺醒**：所有特殊天賦點滿 5 等（MAX）後，下次升級即可解鎖專屬「天災級超覺醒」！</p>
-        <div style="font-size:1.4rem; color:#ffea00; margin-bottom:20px; font-weight:900; text-shadow: 0 0 15px rgba(255,234,0,0.3);">💾 儲存核芯代幣: <span id="menuCredits">0</span></div>
+        <div style="font-size:1.2rem; color:#ffea00; margin-bottom:20px; font-weight:900; text-shadow: 0 0 15px rgba(255,234,0,0.3);">💾 儲存核芯代幣: <span id="menuCredits">0</span></div>
         <div class="meta-container" id="metaContainer"></div>
         <button id="startBtn" class="btn">載入戰機核心</button>
     </div>
     
-    <!-- 升級選單 -->
     <div id="levelUpOverlay" class="overlay">
         <h2>▲ 核心矩陣天災超頻進化 ▲</h2>
         <div class="choice-container" id="choiceContainer"></div>
     </div>
     
-    <!-- 結算選單 -->
     <div id="gameOverlay" class="overlay">
         <h2>主機甲被徹底熔斷</h2>
         <div class="stats-grid" id="statsGrid"></div>
         <button id="restartBtn" class="btn">回溯重置矩陣</button>
     </div>
 </div>
-<p class="hint">⚡［終極大招提示］當右下角核心能流槽滿時，迅速按下【空白鍵 Space】釋放量子吸附風暴！</p>
+<p class="hint">⚡［終極大招提示］手機玩家【快點螢幕任意處兩下 (雙擊)】即可發動強烈引力黑洞矩陣！</p>
 
 <script>
 const canvas = document.getElementById("gameCanvas");
@@ -277,6 +281,7 @@ let waveCount = 1; let pushTimer = 0; let basePaddleWidth = 160; const paddleHei
 let paddleX = (900 - basePaddleWidth) / 2; let mouseX = 450; const paddleTop = 850 - paddleHeight - 30;
 let bossActive = false; let boss = null; let particles = []; let balls = []; let dmgNumbers = []; let gameLasers = [];
 let shakeIntensity = 0; let activeDisaster = ""; let disasterTimer = 0; let statTotalDmg = 0; let statMaxCombo = 0; let statSessionCredits = 0; let bossAnimTimer = 0;
+let currentExp = 0; let targetExp = 100; let currentLevel = 1;
 
 let ultEnergy = 0; const ultMaxEnergy = 100; let ultActiveTimer = 0; let isUltActive = false;
 
@@ -300,7 +305,7 @@ let bricks = []; for(let c = 0; c < brickColumnCount; c++) bricks[c] = [];
 function triggerDisaster() {
     if(Math.random() < 0.5) {
         activeDisaster = "EM_STORM"; disasterTimer = 300;
-        spawnDamageNumber(450, 250, "磁暴干擾：滑鼠操作左右反轉！", "#ff0055");
+        spawnDamageNumber(450, 250, "磁暴干擾：操作左右反轉！", "#ff0055");
     } else {
         activeDisaster = "GRAVITY_AMP"; disasterTimer = 350;
         spawnDamageNumber(450, 250, "重力異常：重力加倍、落速超頻！", "#ffea00");
@@ -390,6 +395,7 @@ function addComboAndEnergy(amt, isBossHit = false) {
         let bossBonus = isBossHit ? 2.5 : 1.0; 
         let chargeRate = (0.5 + (comboCount * 0.03)) * bossBonus;
         let finalEnergy = amt * chargeRate;
+        let prev = ultEnergy;
         ultEnergy = Math.min(ultMaxEnergy, ultEnergy + finalEnergy);
     }
 }
@@ -497,9 +503,40 @@ document.addEventListener("keyup", (e) => {
     if(e.key === "Right" || e.key === "ArrowRight" || e.key.toLowerCase() === "d") keyRight = false;
     else if(e.key === "Left" || e.key === "ArrowLeft" || e.key.toLowerCase() === "a") keyLeft = false;
 });
+
+// 電腦滑鼠事件
 document.addEventListener("mousemove", (e) => {
-    const rect = canvas.getBoundingClientRect(); mouseX = e.clientX - rect.left;
+    const rect = canvas.getBoundingClientRect(); 
+    mouseX = (e.clientX - rect.left) * (canvas.width / rect.width);
 });
+
+// ==========================================
+// 📱 新增手機端專用觸控 & 雙擊大招事件
+// ==========================================
+function handleTouch(e) {
+    if (!isGameRunning) return;
+    e.preventDefault(); // 阻擋手機網頁預設滾動行為
+    const rect = canvas.getBoundingClientRect();
+    const touch = e.touches[0];
+    // 依據畫布實際縮放比例精確計算 X 座標
+    mouseX = (touch.clientX - rect.left) * (canvas.width / rect.width);
+}
+
+window.addEventListener('touchstart', handleTouch, { passive: false });
+window.addEventListener('touchmove', handleTouch, { passive: false });
+
+// 手機端螢幕雙擊判定發動大招
+let lastTap = 0;
+window.addEventListener('touchend', (e) => {
+    const currentTime = new Date().getTime();
+    const tapLength = currentTime - lastTap;
+    if (tapLength < 300 && tapLength > 0) {
+        e.preventDefault();
+        activateUltimateSkill(); // 觸發大招吸附
+    }
+    lastTap = currentTime;
+});
+// ==========================================
 
 function updatePaddlePosition() {
     let targetCenter = mouseX;
@@ -590,7 +627,6 @@ function updateLogic() {
     if(comboTimer > 0) { comboTimer--; if(comboTimer <= 0) comboCount = 0; }
     
     if(isUltActive) {
-        uiW = 130;
         ultActiveTimer--;
         if(ultActiveTimer <= 0) {
             isUltActive = false;
@@ -675,110 +711,117 @@ function updateLogic() {
                         if(idx !== -1) damageBrick(tgt.ref, tgt.col, idx, bleedDmg);
                     }
                 }
+            } else { ball.attachedTarget = null; ball.dy = -8; ball.dx = (Math.random() * 6) - 3; }
+        } else {
+            let speedMult = activeDisaster === "GRAVITY_AMP" ? 1.4 : 1.0;
+            ball.x += ball.dx * speedMult; ball.y += ball.dy * speedMult;
+            
+            if(ball.x - ball.radius <= 0) { ball.x = ball.radius; ball.dx = -ball.dx; triggerShake(1); }
+            if(ball.x + ball.radius >= 900) { ball.x = 900 - ball.radius; ball.dx = -ball.dx; triggerShake(1); }
+            if(ball.y - ball.radius <= 100) { ball.y = 100 + ball.radius; ball.dy = -ball.dy; triggerShake(1); }
+            
+            if(ball.y + ball.radius >= 850) {
+                balls.splice(i, 1);
+                if(balls.length === 0) {
+                    paddleWidth -= 25; triggerShake(5); playSound('explode');
+                    if(paddleWidth < 45) { gameOver(); return; }
+                    createBall(paddleX + paddleWidth / 2, paddleTop - 25, true);
+                }
                 continue;
-            } else { ball.attachedTarget = null; }
-        }
-        
-        if(isUltActive && !ball.attachedTarget) {
-            let nearestTgt = null; let minD = 999999;
-            if(bossActive && boss && !boss.isDead) { nearestTgt = { type: 'boss', ref: boss }; } else {
-                for(let c = 0; c < brickColumnCount; c++) {
-                    bricks[c].forEach(br => {
-                        if(br && br.status === 1) {
-                            let d = Math.hypot(ball.x - (br.x + brickWidth / 2), ball.y - (br.y + brickHeight / 2));
-                            if(d < minD) { minD = d; nearestTgt = { type: 'brick', ref: br, col: c }; }
+            }
+            
+            if(ball.y >= paddleTop && ball.y <= paddleTop + paddleHeight) {
+                if(ball.x >= paddleX && ball.x <= paddleX + paddleWidth) {
+                    playSound('hit');
+                    let relativeIntersectX = (paddleX + (paddleWidth / 2)) - ball.x;
+                    let normalizedIntersectX = (relativeIntersectX / (paddleWidth / 2));
+                    let bounceAngle = normalizedIntersectX * (Math.PI / 3);
+                    let baseSpeed = 10;
+                    ball.dx = -baseSpeed * Math.sin(bounceAngle);
+                    ball.dy = -baseSpeed * Math.cos(bounceAngle);
+                    ball.y = paddleTop - ball.radius;
+                    
+                    if(talents.splitBall.level > 0) {
+                        let pct = talents.splitBall.evolved ? 1.0 : (talents.splitBall.level * 0.08);
+                        if(Math.random() < pct) {
+                            createBall(ball.x, ball.y - 10, true);
+                            spawnDamageNumber(ball.x, paddleTop - 20, "DUP BALL", "#a855f7");
                         }
-                    });
+                    }
                 }
             }
-            if(nearestTgt) { ball.attachedTarget = nearestTgt; continue; }
-        }
-        
-        let spd = activeDisaster === "GRAVITY_AMP" ? 14.0 : 9.5;
-        let ang = Math.atan2(ball.dy, ball.dx); ball.dx = Math.cos(ang) * spd; ball.dy = Math.sin(ang) * spd;
-        ball.x += ball.dx; ball.y += ball.dy;
-        
-        if(ball.x < ball.radius) { ball.x = ball.radius; ball.dx = -ball.dx; playSound('hit'); }
-        if(ball.x > 900 - ball.radius) { ball.x = 900 - ball.radius; ball.dx = -ball.dx; playSound('hit'); }
-        if(ball.y < 58) { ball.y = 58; ball.dy = -ball.dy; playSound('hit'); }
-        
-        // 【優化核心】量子軌道高能雷射環判定
-        if(talents.sickle.level > 0) {
-            ball.sickleAngle += 0.15; // 旋轉速度
-            let mult = talents.sickle.evolved ? 3.0 : 1.0;
-            let mRadius = ball.radius * (1.8 + talents.sickle.level * 0.4) * mult;
             
-            if(bossActive && boss && !boss.isDead && ball.x + mRadius > boss.x && ball.x - mRadius < boss.x + boss.width && ball.y + mRadius > boss.y && ball.y - mRadius < boss.y + boss.height) {
-                if(Math.random() < 0.18) damageBoss(talents.sickle.evolved ? 7 : 2);
-            }
-            for(let c = 0; c < brickColumnCount; c++) {
-                bricks[c].forEach((br, idx) => {
-                    if(br && br.status === 1 && ball.x + mRadius > br.x && ball.x - mRadius < br.x + brickWidth && ball.y + mRadius > br.y && ball.y - mRadius < br.y + brickHeight) {
-                        if(Math.random() < 0.15) damageBrick(br, c, idx, talents.sickle.evolved ? 5 : 1);
+            if(bossActive && boss && !boss.isDead) {
+                if(ball.x + ball.radius >= boss.x && ball.x - ball.radius <= boss.x + boss.width) {
+                    if(ball.y + ball.radius >= boss.y && ball.y - ball.radius <= boss.y + boss.height) {
+                        let dBoss = 1 + talents.megaBall.level * 2; if(talents.megaBall.evolved) dBoss *= 2;
+                        damageBoss(dBoss); ball.dy = -ball.dy; ball.y = boss.y + boss.height + ball.radius;
+                        triggerPhysicsTalents(ball, null, null);
                     }
-                });
+                }
             }
-        }
-        
-        if(ball.y > paddleTop - ball.radius && ball.y < paddleTop + paddleHeight && ball.x > paddleX - ball.radius && ball.x < paddleX + paddleWidth + ball.radius) {
-            let pct = (ball.x - (paddleX + paddleWidth / 2)) / (paddleWidth / 2); ball.dx = pct * spd * 0.85; ball.dy = -Math.sqrt(Math.max(5, spd * spd - ball.dx * ball.dx)); ball.y = paddleTop - ball.radius; playSound('hit');
-            let splitChance = talents.splitBall.evolved ? 1.0 : (talents.splitBall.level * 0.08);
-            if(talents.splitBall.level > 0 && balls.length < 80 && Math.random() < splitChance) { createBall(ball.x, ball.y - 10, true); }
-            continue;
-        }
-        if(ball.y > 850 + ball.radius) { balls.splice(i, 1); continue; }
-        
-        if(talents.lightning.level > 0 && (ball.x <= ball.radius || ball.x >= 900 - ball.radius || ball.y <= 58)) {
-            if(talents.lightning.evolved || Math.random() < 0.4) { triggerLightningChain(ball.x, ball.y, talents.lightning.evolved); }
-        }
-
-        if(bossActive && boss && !boss.isDead && ball.x + ball.radius > boss.x && ball.x - ball.radius < boss.x + boss.width && ball.y + ball.radius > boss.y && ball.y - ball.radius < boss.y + boss.height) {
-            ball.dy = -ball.dy; let normalHitDmg = talents.megaBall.evolved ? 50 : 22; damageBoss(normalHitDmg); triggerTalentImpact(ball, -1, -1, ball.x, ball.y); continue;
-        }
-        for(let c = 0; c < brickColumnCount; c++) {
-            for(let idx = 0; idx < bricks[c].length; idx++) {
-                let br = bricks[c][idx];
-                if(br && br.status === 1 && ball.x + ball.radius > br.x && ball.x - ball.radius < br.x + brickWidth && ball.y + ball.radius > br.y && ball.y - ball.radius < br.y + brickHeight) {
-                    ball.dy = -ball.dy; let ballDmg = talents.megaBall.evolved ? 8 : 2; damageBrick(br, c, idx, ballDmg); triggerTalentImpact(ball, c, idx, br.x + brickWidth / 2, br.y + brickHeight / 2); break;
+            
+            let ballHitBrick = false;
+            for(let c = 0; c < brickColumnCount; c++) {
+                if(ballHitBrick) break;
+                for(let idx = bricks[c].length - 1; idx >= 0; idx--) {
+                    let b = bricks[c][idx];
+                    if(b && b.status === 1) {
+                        if(ball.x + ball.radius >= b.x && ball.x - ball.radius <= b.x + brickWidth) {
+                            if(ball.y + ball.radius >= b.y && ball.y - ball.radius <= b.y + brickHeight) {
+                                let dmg = 1 + talents.megaBall.level; if(talents.megaBall.evolved) dmg *= 2;
+                                damageBrick(b, c, idx, dmg);
+                                ball.dy = -ball.dy; ballHitBrick = true;
+                                triggerPhysicsTalents(ball, b, { col: c, idx: idx });
+                                break;
+                            }
+                        }
+                    }
                 }
             }
         }
     }
     
-    for(let i = particles.length - 1; i >= 0; i--) { let p = particles[i]; p.x += p.dx; p.y += p.dy; p.alpha -= p.decay; if(p.alpha <= 0) particles.splice(i, 1); }
-    for(let i = dmgNumbers.length - 1; i >= 0; i--) { let d = dmgNumbers[i]; d.y += d.vy; d.life--; if(d.life <= 0) dmgNumbers.splice(i, 1); }
+    for(let i = particles.length - 1; i >= 0; i--) {
+        let p = particles[i]; p.x += p.dx; p.y += p.dy; p.alpha -= p.decay;
+        if(p.alpha <= 0) particles.splice(i, 1);
+    }
+    for(let i = dmgNumbers.length - 1; i >= 0; i--) {
+        let d = dmgNumbers[i]; d.y += d.vy; d.life--; d.alpha = d.life / 45;
+        if(d.life <= 0) dmgNumbers.splice(i, 1);
+    }
 }
 
-function triggerTalentImpact(ball, c, idx, hX, hY) {
-    if(talents.meteor.level > 0) {
-        let radius = (talents.meteor.evolved ? 150 : 70) + (talents.meteor.level * 8);
-        let mDmg = 3 + (talents.meteor.level * 4); if(talents.meteor.evolved) mDmg *= 2;
-        
-        createExplosion(hX, hY, "#ff4400", 12);
-        
-        if(bossActive && boss && !boss.isDead) {
-            if(Math.hypot(boss.x + boss.width/2 - hX, boss.y + boss.height/2 - hY) < radius + 100) damageBoss(mDmg);
+function triggerPhysicsTalents(ball, targetBrick, locationObj) {
+    if(talents.lightning.level > 0) {
+        if(talents.lightning.evolved || Math.random() < 0.45) {
+            triggerLightningChain(ball.x, ball.y, talents.lightning.evolved);
         }
-        for(let cc = 0; cc < brickColumnCount; cc++) {
-            for(let j = bricks[cc].length - 1; j >= 0; j--) {
-                let tk = bricks[cc][j];
-                if(tk && tk.status === 1) {
-                    if(Math.hypot((tk.x + brickWidth / 2) - hX, (tk.y + brickHeight / 2) - hY) < radius) {
-                        tk.shieldActive = false; damageBrick(tk, cc, j, mDmg);
+    }
+    if(talents.meteor.level > 0) {
+        let rad = (65 + talents.meteor.level * 20) * (talents.meteor.evolved ? 2.0 : 1);
+        let expDmg = 3 + talents.meteor.level * 3; if(talents.meteor.evolved) expDmg *= 2;
+        
+        createExplosion(ball.x, ball.y, "#ff4400", talents.meteor.evolved ? 25 : 12);
+        if(bossActive && boss && Math.hypot(boss.x + boss.width/2 - ball.x, boss.y + boss.height/2 - ball.y) < rad) {
+            damageBoss(expDmg);
+        }
+        for(let c = 0; c < brickColumnCount; c++) {
+            for(let idx = bricks[c].length - 1; idx >= 0; idx--) {
+                let br = bricks[c][idx];
+                if(br && br.status === 1) {
+                    if(Math.hypot(br.x + brickWidth/2 - ball.x, br.y + brickHeight/2 - ball.y) < rad) {
+                        br.shieldActive = false; damageBrick(br, c, idx, expDmg);
                     }
                 }
-            }
-        }
-        if(talents.meteor.evolved && Math.random() < 0.4) {
-            for(let k=0; k<2; k++){
-                let angle = Math.random() * Math.PI * 2;
-                createBall(hX, hY, Math.sin(angle) < 0);
             }
         }
     }
 }
 
-function drawGame() {
+function draw() {
+    ctx.fillStyle = "#020208"; ctx.fillRect(0, 0, 900, 850);
+    
     ctx.save();
     if(shakeIntensity > 0.2) {
         let dx = (Math.random() - 0.5) * shakeIntensity;
@@ -786,372 +829,232 @@ function drawGame() {
         ctx.translate(dx, dy);
     }
     
-    let grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    grad.addColorStop(0, "#050611"); grad.addColorStop(1, "#0a0c24");
-    ctx.fillStyle = grad; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // 背景網格與粒子
+    ctx.strokeStyle = "rgba(0, 242, 254, 0.03)"; ctx.lineWidth = 1;
+    for(let x=0; x<900; x+=50) { ctx.beginPath(); ctx.moveTo(x, 100); ctx.lineTo(x, 850); ctx.stroke(); }
+    for(let y=100; y<850; y+=50) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(900, y); ctx.stroke(); }
     
-    bgParticles.forEach(bp => {
-        bp.y += bp.speed; if(bp.y > canvas.height) { bp.y = 0; bp.x = Math.random() * canvas.width; }
-        ctx.fillStyle = `rgba(0, 242, 254, ${bp.alpha})`;
-        ctx.beginPath(); ctx.arc(bp.x, bp.y, bp.size, 0, Math.PI * 2); ctx.fill();
+    bgParticles.forEach(p => {
+        p.y += p.speed; if(p.y > 850) { p.y = 100; p.x = Math.random() * 900; }
+        ctx.fillStyle = `rgba(0, 242, 254, ${p.alpha})`;
+        ctx.fillRect(p.x, p.y, p.size, p.size);
     });
     
-    ctx.strokeStyle = "rgba(0, 242, 254, 0.04)"; ctx.lineWidth = 1;
-    for(let x=0; x<canvas.width; x+=50) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
-    for(let y=0; y<canvas.height; y+=50) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+    // 繪製上頂部 UI 區
+    ctx.fillStyle = "#070819"; ctx.fillRect(0, 0, 900, 100);
+    ctx.strokeStyle = "rgba(0, 242, 254, 0.4)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 100); ctx.lineTo(900, 100); ctx.stroke();
     
-    ctx.fillStyle = "rgba(10, 12, 38, 0.7)";
-    ctx.fillRect(0, 0, canvas.width, 58);
-    ctx.strokeStyle = "rgba(0, 242, 254, 0.3)"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(0, 58); ctx.lineTo(canvas.width, 58); ctx.stroke();
+    ctx.fillStyle = "#ffffff"; ctx.font = "900 24px 'Segoe UI', Arial"; ctx.fillText("SCORE", 30, 42);
+    ctx.fillStyle = "#00f2fe"; ctx.font = "900 32px monospace"; ctx.fillText(score.toString().padStart(7, '0'), 30, 82);
     
-    ctx.font = "bold 15px 'Segoe UI', sans-serif"; ctx.fillStyle = "#a5a5cc";
-    ctx.fillText("SCORE", 30, 26); ctx.font = "bold 20px 'Segoe UI', sans-serif"; ctx.fillStyle = "#ffffff";
-    ctx.fillText(score.toLocaleString(), 30, 48);
+    ctx.fillStyle = "#ffffff"; ctx.font = "900 24px 'Segoe UI', Arial"; ctx.fillText("WAVE", 220, 42);
+    ctx.fillStyle = "#ffea00"; ctx.font = "900 32px monospace"; ctx.fillText(waveCount.toString(), 220, 82);
     
-    ctx.font = "bold 15px 'Segoe UI', sans-serif"; ctx.fillStyle = "#a5a5cc";
-    ctx.fillText("WAVE MATRIX", 200, 26); ctx.font = "bold 20px 'Segoe UI', sans-serif"; ctx.fillStyle = "#00f2fe";
-    ctx.fillText("#" + waveCount, 200, 48);
+    ctx.fillStyle = "#a5a5cc"; ctx.font = "bold 16px sans-serif"; ctx.fillText(`LEVEL ${currentLevel}`, 350, 40);
+    ctx.fillStyle = "rgba(255,255,255,0.06)"; ctx.fillRect(350, 55, 200, 12);
+    ctx.fillStyle = "linear-gradient(90deg, #00ff88, #00f2fe)";
+    let expGrad = ctx.createLinearGradient(350,0,550,0); expGrad.addColorStop(0, "#00ff88"); expGrad.addColorStop(1, "#00f2fe");
+    ctx.fillStyle = expGrad; ctx.fillRect(350, 55, (currentExp / targetExp) * 200, 12);
     
-    ctx.font = "bold 15px 'Segoe UI', sans-serif"; ctx.fillStyle = "#a5a5cc";
-    ctx.fillText("CORE LEVEL", 370, 26); ctx.font = "bold 20px 'Segoe UI', sans-serif"; ctx.fillStyle = "#ffea00";
-    ctx.fillText("LV " + currentLevel, 370, 48);
+    if(comboCount > 1) {
+        ctx.fillStyle = "#ff0055"; ctx.font = "italic 900 32px sans-serif"; ctx.fillText(`${comboCount} COMBO`, 600, 55);
+        ctx.fillStyle = "rgba(255, 0, 85, 0.2)"; ctx.fillRect(600, 68, 100, 4);
+        ctx.fillStyle = "#ff0055"; ctx.fillRect(600, 68, (comboTimer / comboMaxDuration) * 100, 4);
+    }
     
-    let expPct = currentExp / targetExp;
-    ctx.fillStyle = "rgba(255,255,255,0.05)"; ctx.fillRect(510, 28, 350, 12);
-    let expGrad = ctx.createLinearGradient(510, 0, 860, 0);
-    expGrad.addColorStop(0, "#00ff88"); expGrad.addColorStop(1, "#00f2fe");
-    ctx.fillStyle = expGrad; ctx.fillRect(510, 28, 350 * expPct, 12);
-    ctx.strokeStyle = "rgba(0, 255, 136, 0.3)"; ctx.strokeRect(510, 28, 350, 12);
-    ctx.font = "11px sans-serif"; ctx.fillStyle = "#00ff88"; ctx.fillText("MATRIX EXP", 510, 22);
+    // 大招能量槽
+    ctx.fillStyle = isUltActive ? "#ff0055" : "#00f2fe";
+    ctx.font = "bold 15px sans-serif";
+    ctx.fillText(isUltActive ? "MATRIX ACTIVE" : "CORE ULTIMATE", 740, 36);
+    ctx.fillStyle = "rgba(255,255,255,0.05)"; ctx.fillRect(740, 48, 130, 22);
+    if(isUltActive) {
+        let durationFrames = 300 + (talents.ultSkill.level * 60); if(talents.ultSkill.evolved) durationFrames *= 1.5;
+        ctx.fillStyle = "#ff0055"; ctx.fillRect(740, 48, (ultActiveTimer / durationFrames) * 130, 22);
+    } else {
+        ctx.fillStyle = ultEnergy >= ultMaxEnergy ? "#ffea00" : "#0078ff";
+        ctx.fillRect(740, 48, (ultEnergy / ultMaxEnergy) * 130, 22);
+        if(ultEnergy >= ultMaxEnergy) {
+            ctx.fillStyle = "#020208"; ctx.font = "900 13px sans-serif"; ctx.fillText("READY (SPACE)", 752, 64);
+        }
+    }
     
+    if(activeDisaster !== "") {
+        ctx.fillStyle = "rgba(255,0,85,0.06)"; ctx.fillRect(0, 100, 900, 750);
+        ctx.fillStyle = "#ff0055"; ctx.font = "900 16px sans-serif";
+        ctx.fillText(`⚠️ 異常環境警告：${activeDisaster === "EM_STORM" ? "磁暴干擾中" : "極限重力增壓中"} (${Math.ceil(disasterTimer/60)}s)`, 360, 125);
+    }
+    
+    // 繪製方塊
     for(let c = 0; c < brickColumnCount; c++) {
         bricks[c].forEach(b => {
-            if(!b || b.status !== 1) return;
-            let colors = getHpColor(b.maxHp, b.type);
-            
-            ctx.shadowBlur = 12; ctx.shadowColor = colors[0];
-            
-            let bGrad = ctx.createLinearGradient(b.x, b.y, b.x, b.y + brickHeight);
-            bGrad.addColorStop(0, colors[1]); bGrad.addColorStop(1, "rgba(5,5,20,0.6)");
-            ctx.fillStyle = bGrad;
-            
-            ctx.beginPath();
-            ctx.roundRect(b.x, b.y, brickWidth, brickHeight, 4);
-            ctx.fill();
-            
-            ctx.strokeStyle = colors[0]; ctx.lineWidth = b.type==='bomb'? 2.5 : 1.5;
-            ctx.stroke();
-            ctx.shadowBlur = 0; 
-            
-            if(b.shieldActive) {
-                ctx.strokeStyle = "#00ffff"; ctx.lineWidth = 2;
-                ctx.strokeRect(b.x - 3, b.y - 3, brickWidth + 6, brickHeight + 6);
+            if(b && b.status === 1) {
+                let colors = getHpColor(b.maxHp, b.type);
+                ctx.fillStyle = colors[1]; ctx.fillRect(b.x, b.y, brickWidth, brickHeight);
+                ctx.strokeStyle = colors[0]; ctx.lineWidth = b.type==='shield'?3:1.5; ctx.strokeRect(b.x, b.y, brickWidth, brickHeight);
+                
+                if(b.type === 'shield' && b.shieldActive) {
+                    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1; ctx.strokeRect(b.x+3, b.y+3, brickWidth-6, brickHeight-6);
+                }
+                ctx.fillStyle = "#ffffff"; ctx.font = "bold 13px monospace"; ctx.textAlign = "center";
+                ctx.fillText(b.type==='bomb'?'💥':b.hp.toString(), b.x + brickWidth/2, b.y + 19);
+                ctx.textAlign = "left";
             }
-            if(b.type === 'bomb') {
-                ctx.fillStyle = "#ff3300"; ctx.beginPath(); ctx.arc(b.x+brickWidth/2, b.y+brickHeight/2, 4, 0, Math.PI*2); ctx.fill();
-            }
-            
-            ctx.font = "bold 11px sans-serif"; ctx.fillStyle = "#ffffff"; ctx.textAlign = "center";
-            ctx.fillText(b.hp, b.x + brickWidth / 2, b.y + brickHeight / 2 + 4);
         });
     }
-    ctx.textAlign = "left"; 
     
+    // 繪製雷射、脈衝
+    gameLasers.forEach(l => {
+        if(l.isLightning) {
+            ctx.strokeStyle = talents.lightning.evolved ? "#ffea00" : "#00f2fe"; ctx.lineWidth = l.width;
+            ctx.beginPath(); ctx.moveTo(l.sx, l.sy);
+            let midX = (l.sx + l.tx)/2 + (Math.random()*40 - 20); let midY = (l.sy + l.ty)/2 + (Math.random()*40 - 20);
+            ctx.lineTo(midX, midY); ctx.lineTo(l.tx, l.ty); ctx.stroke();
+        } else {
+            let lGrad = ctx.createLinearGradient(l.x, 0, l.x + l.width, 0);
+            lGrad.addColorStop(0, "rgba(0,242,254,0)"); lGrad.addColorStop(0.3, "rgba(0,120,255,0.7)");
+            lGrad.addColorStop(0.5, "#ffffff"); lGrad.addColorStop(0.7, "rgba(0,120,255,0.7)"); lGrad.addColorStop(1, "rgba(0,242,254,0)");
+            ctx.fillStyle = lGrad; ctx.fillRect(l.x, 100, l.width, paddleTop - 100);
+        }
+    });
+    
+    // 繪製 Boss
     if(bossActive && boss && !boss.isDead) {
-        let hoverY = Math.sin(bossAnimTimer * 0.05) * 8; 
-        let bx = boss.x; let by = boss.y + hoverY;
+        let bGrad = ctx.createLinearGradient(boss.x, boss.y, boss.x, boss.y + boss.height);
+        bGrad.addColorStop(0, "#12061c"); bGrad.addColorStop(0.5, "#3a0055"); bGrad.addColorStop(1, "#1a0033");
+        ctx.fillStyle = bGrad; ctx.fillRect(boss.x, boss.y, boss.width, boss.height);
+        ctx.strokeStyle = "#ff0055"; ctx.lineWidth = 3 + Math.sin(bossAnimTimer*0.1)*1.5; ctx.strokeRect(boss.x, boss.y, boss.width, boss.height);
         
-        ctx.shadowBlur = 25; ctx.shadowColor = "#ff0055";
-        
-        ctx.fillStyle = "rgba(35, 15, 45, 0.8)";
-        ctx.strokeStyle = "#ff0055"; ctx.lineWidth = 3;
-        ctx.beginPath(); 
-        ctx.roundRect(bx - 20, by + 10, 50, boss.height - 20, 8); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); 
-        ctx.roundRect(bx + boss.width - 30, by + 10, 50, boss.height - 20, 8); ctx.fill(); ctx.stroke();
-        
-        let bossGrad = ctx.createLinearGradient(bx, by, bx, by + boss.height);
-        bossGrad.addColorStop(0, "rgba(20, 5, 25, 0.9)"); bossGrad.addColorStop(1, "rgba(45, 0, 30, 0.95)");
-        ctx.fillStyle = bossGrad;
-        ctx.beginPath(); ctx.roundRect(bx, by, boss.width, boss.height, 14); ctx.fill(); ctx.stroke();
-        
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = (bossAnimTimer % 30 < 15) ? "rgba(255, 0, 85, 0.2)" : "rgba(255, 234, 0, 0.15)";
-        ctx.fillRect(bx + 40, by + 35, boss.width - 80, boss.height - 55);
-        
-        ctx.font = "bold 15px sans-serif"; ctx.fillStyle = "#ff0055";
-        ctx.fillText(boss.name + " [LV " + boss.level + "]", bx + 4, by - 28);
-        
-        let hpPct = boss.hp / boss.maxHp;
-        ctx.fillStyle = "rgba(255, 255, 255, 0.05)"; ctx.fillRect(bx, by - 16, boss.width, 8);
-        let bHpGrad = ctx.createLinearGradient(bx, 0, bx + boss.width, 0);
-        bHpGrad.addColorStop(0, "#ff0055"); bHpGrad.addColorStop(1, "#ffea00");
-        ctx.fillStyle = bHpGrad; ctx.fillRect(bx, by - 16, boss.width * hpPct, 8);
-        ctx.strokeStyle = "rgba(255, 0, 85, 0.4)"; ctx.strokeRect(bx, by - 16, boss.width, 8);
+        ctx.fillStyle = "#ffffff"; ctx.font = "900 18px sans-serif"; ctx.fillText(boss.name, boss.x + 20, boss.y + 35);
+        ctx.fillStyle = "rgba(255,255,255,0.08)"; ctx.fillRect(boss.x + 20, boss.y + 55, boss.width - 40, 16);
+        ctx.fillStyle = "#ff0055"; ctx.fillRect(boss.x + 20, boss.y + 55, (boss.hp / boss.maxHp) * (boss.width - 40), 16);
+        ctx.fillStyle = "#ffffff"; ctx.font = "bold 12px monospace"; ctx.fillText(`${boss.hp} / ${boss.maxHp}`, boss.x + 30, boss.y + 68);
     }
     
-    gameLasers.forEach(las => {
-        ctx.save();
-        if(las.isLightning) {
-            ctx.strokeStyle = "#00f2fe"; ctx.shadowColor = "#00f2fe"; ctx.shadowBlur = 15;
-            ctx.lineWidth = las.width * (las.life / 12);
-            ctx.beginPath(); ctx.moveTo(las.sx, las.sy);
-            let midX = (las.sx + las.tx) / 2 + (Math.random() * 20 - 10);
-            let midY = (las.sy + las.ty) / 2 + (Math.random() * 20 - 10);
-            ctx.lineTo(midX, midY); ctx.lineTo(las.tx, las.ty); ctx.stroke();
-        } else {
-            ctx.shadowBlur = 20; ctx.shadowColor = "#0078ff";
-            let lGrad = ctx.createLinearGradient(las.x, 0, las.x + las.width, 0);
-            lGrad.addColorStop(0, "rgba(0,242,254,0.1)");
-            lGrad.addColorStop(0.5, "rgba(255,255,255,0.95)");
-            lGrad.addColorStop(1, "rgba(0,120,255,0.1)");
-            ctx.fillStyle = lGrad;
-            ctx.fillRect(las.x, 58, las.width, paddleTop - 58);
-        }
-        ctx.restore();
-    });
+    // 繪製戰機 (Paddle)
+    let padGrad = ctx.createLinearGradient(paddleX, paddleTop, paddleX + paddleWidth, paddleTop);
+    padGrad.addColorStop(0, "#ff0055"); padGrad.addColorStop(0.5, "#00f2fe"); padGrad.addColorStop(1, "#ff0055");
+    ctx.fillStyle = padGrad; ctx.fillRect(paddleX, paddleTop, paddleWidth, paddleHeight);
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.strokeRect(paddleX, paddleTop, paddleWidth, paddleHeight);
+    ctx.fillStyle = "#020208"; ctx.fillRect(paddleX + 10, paddleTop + 4, paddleWidth - 20, paddleHeight - 8);
     
-    // 繪製彈珠核心與全新【高能雷射粒子軌道環】
+    // 繪製彈珠 (Balls)
     balls.forEach(ball => {
-        if(ball.trail && ball.trail.length > 0) {
-            for(let t = 0; t < ball.trail.length; t++) {
-                let pt = ball.trail[t];
-                let alpha = (t + 1) / ball.trail.length * 0.22;
-                ctx.fillStyle = fusionTalents.supernova.activated ? `rgba(255,68,0,${alpha})` : `rgba(0,242,254,${alpha})`;
-                ctx.beginPath(); ctx.arc(pt.x, pt.y, ball.radius * (0.4 + t*0.07), 0, Math.PI * 2); ctx.fill();
-            }
-        }
+        ball.trail.forEach((t, index) => {
+            ctx.fillStyle = isUltActive ? `rgba(255, 0, 85, ${index * 0.05})` : `rgba(0, 242, 254, ${index * 0.04})`;
+            ctx.beginPath(); ctx.arc(t.x, t.y, ball.radius * (0.4 + index*0.07), 0, Math.PI*2); ctx.fill();
+        });
         
-        ctx.save();
-        ctx.shadowBlur = 15; ctx.shadowColor = fusionTalents.supernova.activated ? "#ff4400" : "#00f2fe";
-        let ballGrad = ctx.createRadialGradient(ball.x - ball.radius*0.2, ball.y - ball.radius*0.2, ball.radius*0.1, ball.x, ball.y, ball.radius);
-        if(fusionTalents.supernova.activated) {
-            ballGrad.addColorStop(0, "#ffffff"); ballGrad.addColorStop(0.3, "#ffea00"); ballGrad.addColorStop(1, "#ff4400");
-        } else {
-            ballGrad.addColorStop(0, "#ffffff"); ballGrad.addColorStop(0.4, "#66e5ff"); ballGrad.addColorStop(1, "#0078ff");
-        }
-        ctx.fillStyle = ballGrad;
+        let ballColor = isUltActive ? "#ff0055" : fusionTalents.supernova.activated ? "#ff4400" : "#ffffff";
+        ctx.fillStyle = ballColor; ctx.shadowColor = ballColor; ctx.shadowBlur = isUltActive?20:8;
         ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
+        ctx.shadowBlur = 0; ctx.strokeStyle = isUltActive?"#ffffff":"#00f2fe"; ctx.lineWidth = 2; ctx.stroke();
         
-        // ✨ 【量子軌道雷射環渲染優化】替換原本突兀的鐮刀線條
+        // 離子環
         if(talents.sickle.level > 0) {
-            ctx.save();
-            ctx.translate(ball.x, ball.y);
+            ball.sickleAngle += 0.09;
+            let loopCount = talents.sickle.evolved ? 3 : 1;
+            ctx.strokeStyle = "#00ff88"; ctx.lineWidth = 2;
+            for(let l=1; l<=loopCount; l++) {
+                ctx.save(); ctx.translate(ball.x, ball.y); ctx.rotate(ball.sickleAngle * (l==2?-0.7:1.2));
+                ctx.strokeRect(- (ball.radius + 14 * l), - (ball.radius + 14 * l), (ball.radius + 14 * l)*2, (ball.radius + 14 * l)*2);
+                ctx.restore();
+            }
             
-            let layers = talents.sickle.evolved ? 3 : 1;
-            for(let layer = 0; layer < layers; layer++) {
-                // 每一層齒輪軌道反向旋转並有不同的大小
-                let direction = (layer % 2 === 0) ? 1 : -1;
-                let rotationOffset = ball.sickleAngle * direction * (1 + layer * 0.3);
-                let ringRadius = ball.radius * (1.6 + talents.sickle.level * 0.4) * (1 + layer * 0.4);
-                
-                // 1. 繪製精細的能量微發光軌道底環
-                ctx.strokeStyle = talents.sickle.evolved ? `rgba(0, 255, 136, ${0.4 - layer*0.15})` : "rgba(0, 242, 254, 0.2)";
-                ctx.lineWidth = 1;
-                ctx.beginPath();
-                ctx.arc(0, 0, ringRadius, 0, Math.PI * 2);
-                ctx.stroke();
-                
-                // 2. 在軌道上繪製高速旋轉的高能離子粒子點 (科技顆粒感)
-                let particleCount = talents.sickle.evolved ? 4 : 3;
-                ctx.shadowBlur = 10;
-                ctx.shadowColor = "#00ff88";
-                ctx.fillStyle = talents.sickle.evolved ? "#00ff88" : "#00f2fe";
-                
-                for(let p = 0; p < particleCount; p++) {
-                    let angle = rotationOffset + (p * (Math.PI * 2 / particleCount));
-                    let px = Math.cos(angle) * ringRadius;
-                    let py = Math.sin(angle) * ringRadius;
-                    
-                    // 繪製微型高能離子核心
-                    ctx.beginPath();
-                    ctx.arc(px, py, talents.sickle.evolved ? 3.5 : 2.5, 0, Math.PI * 2);
-                    ctx.fill();
-                    
-                    // 順便拉出一點點雷射短弧度，加強流暢速度感
-                    ctx.strokeStyle = talents.sickle.evolved ? "#00ff88" : "rgba(0,242,254,0.6)";
-                    ctx.lineWidth = talents.sickle.evolved ? 3 : 2;
-                    ctx.beginPath();
-                    ctx.arc(0, 0, ringRadius, angle, angle + 0.25);
-                    ctx.stroke();
+            let auraDmg = talents.sickle.level * 1; if(talents.sickle.evolved) auraDmg *= 3;
+            let auraRad = ball.radius + 15 * loopCount;
+            if(bossActive && boss && Math.hypot(ball.x - (boss.x + boss.width/2), ball.y - (boss.y + boss.height/2)) < auraRad + boss.width/3) {
+                damageBoss(auraDmg);
+            }
+            for(let c = 0; c < brickColumnCount; c++) {
+                for(let idx = bricks[c].length - 1; idx >= 0; idx--) {
+                    let br = bricks[c][idx];
+                    if(br && br.status === 1 && Math.hypot(ball.x - (br.x + brickWidth/2), ball.y - (br.y + brickHeight/2)) < auraRad + 20) {
+                        damageBrick(br, c, idx, auraDmg);
+                    }
                 }
             }
-            ctx.restore();
         }
     });
     
-    ctx.save();
-    ctx.shadowBlur = 18; ctx.shadowColor = "#00f2fe";
-    
-    let padGrad = ctx.createLinearGradient(paddleX, paddleTop, paddleX, paddleTop + paddleHeight);
-    padGrad.addColorStop(0, "#00f2fe"); padGrad.addColorStop(0.5, "#0055aa"); padGrad.addColorStop(1, "#02020a");
-    ctx.fillStyle = padGrad;
-    
-    ctx.beginPath();
-    ctx.moveTo(paddleX + 15, paddleTop);
-    ctx.lineTo(paddleX + paddleWidth - 15, paddleTop);
-    ctx.lineTo(paddleX + paddleWidth, paddleTop + paddleHeight);
-    ctx.lineTo(paddleX, paddleTop + paddleHeight);
-    ctx.closePath(); ctx.fill();
-    
-    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = "#ffea00";
-    ctx.fillRect(paddleX + 4, paddleTop + paddleHeight - 4, 6, 4);
-    ctx.fillRect(paddleX + paddleWidth - 10, paddleTop + paddleHeight - 4, 6, 4);
-    ctx.restore();
-    
+    // 粒子與傷害字體
     particles.forEach(p => {
         ctx.fillStyle = p.color; ctx.globalAlpha = p.alpha;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI*2); ctx.fill();
     });
     ctx.globalAlpha = 1.0;
     
     dmgNumbers.forEach(d => {
-        ctx.save();
-        ctx.globalAlpha = d.alpha; ctx.fillStyle = d.color;
-        ctx.font = "bold 14px 'Segoe UI', sans-serif";
-        ctx.shadowBlur = 4; ctx.shadowColor = d.color;
-        ctx.fillText(d.txt, d.x - 15, d.y);
-        ctx.restore();
+        ctx.fillStyle = d.color; ctx.globalAlpha = d.alpha; ctx.font = "black 900 18px sans-serif";
+        ctx.fillText(d.txt, d.x, d.y);
     });
-    
-    let uiX = 740; let uiY = 790; let uiW = 130; let uiH = 16;
-    ctx.fillStyle = "rgba(10, 10, 30, 0.6)"; ctx.fillRect(uiX, uiY, uiW, uiH);
-    ctx.strokeStyle = isUltActive ? "#ff0055" : "#00f2fe"; ctx.lineWidth = 1.5;
-    ctx.strokeRect(uiX, uiY, uiW, uiH);
-    
-    let energyPct = ultEnergy / ultMaxEnergy;
-    if(isUltActive) energyPct = ultActiveTimer / (300 + talents.ultSkill.level * 60);
-    
-    let uGrad = ctx.createLinearGradient(uiX, 0, uiX + uiW, 0);
-    if(isUltActive) {
-        uGrad.addColorStop(0, "#ff0055"); uGrad.addColorStop(1, "#a855f7");
-    } else {
-        uGrad.addColorStop(0, "#0078ff"); uGrad.addColorStop(1, "#00f2fe");
-    }
-    ctx.fillStyle = uGrad; ctx.fillRect(uiX, uiY, uiW * energyPct, uiH);
-    
-    ctx.font = "bold 11px sans-serif";
-    ctx.fillStyle = isUltActive ? "#ff0055" : (ultEnergy >= ultMaxEnergy ? "#ffea00" : "#a5a5cc");
-    ctx.fillText(isUltActive ? "MATRIX ACTIVE" : (ultEnergy >= ultMaxEnergy ? "READY [SPACE]" : "ENERGY CORE"), uiX, uiY - 6);
-    
-    if(comboCount > 2) {
-        ctx.font = "italic bold 24px sans-serif"; ctx.fillStyle = "rgba(0, 242, 254, 0.8)";
-        ctx.fillText(comboCount + " COMBO", 40, paddleTop - 40);
-    }
-    
-    if(activeDisaster !== "") {
-        ctx.font = "bold 16px sans-serif"; ctx.fillStyle = "#ff0055";
-        ctx.fillText("⚠️ 異常狀態: " + (activeDisaster === "EM_STORM" ? "磁暴干擾 (方向反轉)" : "重力異常 (落速加快)"), 30, 84);
-    }
-    
+    ctx.globalAlpha = 1.0;
     ctx.restore();
 }
 
-function gameLoop() {
-    if(!isGameRunning) return;
-    updateLogic();
-    drawGame();
-    requestAnimationFrame(gameLoop);
-}
-
 function gameOver() {
-    isGameRunning = false;
+    isGameRunning = false; playSound('explode');
     statsGrid.innerHTML = `
-        <div class='stats-item'>最終得分 <span class='stats-val'>${score.toLocaleString()}</span></div>
-        <div class='stats-item'>最高連擊數 <span class='stats-val'>${statMaxCombo}</span></div>
-        <div class='stats-item'>累積輸出傷害 <span class='stats-val'>${statTotalDmg.toLocaleString()}</span></div>
-        <div class='stats-item'>本局回收晶片 <span class='stats-val'>+${statSessionCredits}</span></div>
+        <div class='stats-item'>最終矩陣得分 <span class='stats-val'>${score}</span></div>
+        <div class='stats-item'>核心代幣回收 <span class='stats-val'>+${statSessionCredits}</span></div>
+        <div class='stats-item'>最高連擊紀錄 <span class='stats-val'>${statMaxCombo} Hits</span></div>
+        <div class='stats-item'>本局總輸出量 <span class='stats-val'>${statTotalDmg}</span></div>
+        <div class='stats-item'>超頻清除波數 <span class='stats-val'>第 ${waveCount} 波</span></div>
     `;
-    saveMeta();
-    gameOverlay.classList.add("show");
+    saveMeta(); gameOverlay.classList.add("show");
 }
 
-function initGame() {
-    score = 0; waveCount = 1; currentLevel = 1; currentExp = 0; targetExp = 100;
-    ultEnergy = 0; isUltActive = false; ultActiveTimer = 0;
+function resetGame() {
+    score = 0; comboCount = 0; waveCount = 1; pushTimer = 0; bossActive = false; boss = null;
+    currentExp = 0; targetExp = 100; currentLevel = 1;
+    ultEnergy = 0; isUltActive = false; activeDisaster = ""; disasterTimer = 0;
     statTotalDmg = 0; statMaxCombo = 0; statSessionCredits = 0;
-    bossActive = false; boss = null; activeDisaster = ""; disasterTimer = 0;
     paddleWidth = basePaddleWidth + (metaUpgrades.width.lv * metaUpgrades.width.valAdd);
-    paddleX = (900 - paddleWidth) / 2;
+    paddleX = (900 - paddleWidth) / 2; mouseX = 450;
     
-    Object.keys(talents).forEach(k => { talents[k].level = (k === 'ultSkill') ? 1 : 0; talents[k].evolved = false; });
+    // 重設天賦
+    Object.keys(talents).forEach(k => { talents[k].level = k === 'ultSkill' ? 1 : 0; talents[k].evolved = false; });
     fusionTalents.supernova.activated = false;
     
     bricks = []; for(let c = 0; c < brickColumnCount; c++) bricks[c] = [];
     balls = []; particles = []; dmgNumbers = []; gameLasers = [];
-    
-    initBgParticles();
-    spawnNewRow();
-    createBall(450, paddleTop - 30, true);
+    createBall(450, paddleTop - 30, true); spawnNewRow();
 }
 
 function renderMetaMenu() {
     menuCreditsText.innerText = cyberCredits;
-    const container = document.getElementById("metaContainer");
-    container.innerHTML = "";
+    const container = document.getElementById("metaContainer"); container.innerHTML = "";
     Object.keys(metaUpgrades).forEach(k => {
-        let up = metaUpgrades[k];
-        let cost = up.lv >= up.max ? "MAX" : Math.floor(up.baseCost * Math.pow(1.5, up.lv)) + " 代幣";
+        let up = metaUpgrades[k]; let cost = up.lv >= up.max ? "MAX" : Math.floor(up.baseCost * Math.pow(1.6, up.lv));
         let card = document.createElement("div"); card.className = "meta-card";
-        card.innerHTML = `<div class='meta-title'>${up.name}</div><div class='meta-val'>LV ${up.lv}/${up.max}</div><div class='meta-cost'>${cost}</div>`;
+        card.innerHTML = `
+            <div class='meta-title'>${up.name}</div>
+            <div class='meta-val'>LV ${up.lv} / ${up.max}</div>
+            <div class='meta-cost'>${cost !== 'MAX' ? '🪙 ' + cost : '滿級'}</div>
+        `;
         card.addEventListener("click", () => {
-            if(up.lv >= up.max) return;
-            let currentCost = Math.floor(up.baseCost * Math.pow(1.5, up.lv));
-            if(cyberCredits >= currentCost) {
-                cyberCredits -= currentCost; up.lv++; saveMeta(); renderMetaMenu(); playSound('hit');
-            } else { alert("核芯代幣不足，請繼續在戰場割草回收晶片！"); }
+            if(cost !== 'MAX' && cyberCredits >= cost) {
+                cyberCredits -= cost; up.lv++; saveMeta(); renderMetaMenu(); playSound('hit');
+            }
         });
         container.appendChild(card);
     });
 }
 
-startBtn.addEventListener("click", () => { initAudio(); startOverlay.classList.remove("show"); isGameRunning = true; initGame(); gameLoop(); });
-restartBtn.addEventListener("click", () => { gameOverlay.classList.remove("show"); renderMetaMenu(); startOverlay.classList.add("show"); });
+function gameLoop() {
+    if(!isGameRunning) return;
+    updateLogic(); draw(); requestAnimationFrame(gameLoop);
+}
+
+startBtn.addEventListener("click", () => {
+    initAudio(); startOverlay.classList.remove("show"); isGameRunning = true; resetGame(); initBgParticles(); gameLoop();
+});
+restartBtn.addEventListener("click", () => {
+    gameOverlay.classList.remove("show"); startOverlay.classList.add("show"); renderMetaMenu();
+});
 
 renderMetaMenu();
 initBgParticles();
-ctx.fillStyle = "#050611"; ctx.fillRect(0,0,900,850);
-
-
-
-
-
-
-
-
-// 新增手機觸控支援
-window.addEventListener('touchstart', (e) => {
-    // 取得手指第一個觸碰點的 X 座標
-    mouseX = e.touches[0].clientX;
-});
-
-window.addEventListener('touchmove', (e) => {
-    // 阻止滑動手機網頁時的預設滾動行為（防止畫面上下亂晃）
-    e.preventDefault();
-    // 讓戰機跟隨手指的 X 座標移動
-    mouseX = e.touches[0].clientX;
-}, { passive: false });
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+draw();
 </script>
 </body>
 </html>
